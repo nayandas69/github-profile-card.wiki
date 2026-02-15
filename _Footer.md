@@ -1,5 +1,3 @@
-## Connect with Me
-
 <div align="center">
   <a href="https://discord.gg/u9XfHZN8K9" target="_blank">
     <img src="https://img.shields.io/discord/1435329767149797461?label=Join%20Discord&logo=discord&color=5865F2" alt="Discord"/>
