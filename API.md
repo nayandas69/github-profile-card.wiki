@@ -1,15 +1,46 @@
 # API Reference
 
-## Endpoint
+## Endpoints
 
-### Get Profile Card
+### GET `/`
 
+Returns API metadata and available theme names.
+
+**Response (200):**
+
+```json
+{
+  "name": "GitHub Profile Card API",
+  "version": "0.1.2",
+  "author": "Nayan Das (https://github.com/nayandas69)",
+  "usage": "GET /card/:username",
+  "themes": ["default", "dark", "dracula", "..."],
+  "repository": "https://github.com/nayandas69/github-profile-card"
+}
 ```
-GET /card/:username
 
-```
+---
+
+### GET `/card/:username`
 
 Returns an SVG image of the GitHub profile card.
+
+---
+
+### GET `/health`
+
+Simple health check endpoint for monitoring and uptime pings.
+
+**Response (200):**
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2026-02-18T12:00:00.000Z"
+}
+```
+
+---
 
 ## Parameters
 
@@ -17,80 +48,134 @@ Returns an SVG image of the GitHub profile card.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `username` | string | Yes | GitHub username |
+| `username` | string | Yes | GitHub username (1–39 chars, alphanumeric, hyphens, or underscores) |
 
 ### Query Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `theme` | string | No | default | Theme name for the card |
-| `width` | number | No | 600 | Card width in pixels |
-| `height` | number | No | 200 | Card height in pixels |
+| `theme` | string | No | `default` | Theme name for the card (see [Theme List](#theme-list)) |
+| `title_color` | string | No | — | Hex color for the title (without `#`, e.g. `ff0000`) |
+| `text_color` | string | No | — | Hex color for body text |
+| `icon_color` | string | No | — | Hex color for icons |
+| `bg_color` | string | No | — | Hex color for the card background |
+| `border_color` | string | No | — | Hex color for the card border |
+| `hide_border` | string | No | `false` | Set to `true` to remove the card border |
+| `compact` | string | No | `false` | Set to `true` to hide bio, pronouns, X/Twitter handle, and language labels |
+| `fields` | string | No | (all) | Comma-separated list of sections to show: `stats`, `languages`, `langs`, `all` |
+
+
+> [!IMPORTANT] Color parameters accept 6-digit hex values **without** the `#` prefix. Invalid hex values return a `400` error.
+
+
+
+---
 
 ## Examples
 
 ### Basic Request
 
-```
-[https://github-profile-card-blue.vercel.app/card/nayandas69](https://github-profile-card-blue.vercel.app/card/nayandas69)
-
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69
 ```
 
 ### With Theme
 
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dracula
 ```
-[https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dracula](https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dracula)
 
+### Custom Colors
+
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dark&title_color=ff6e96&icon_color=bd93f9
 ```
 
-### Custom Dimensions
+### Compact Mode
 
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69?compact=true
 ```
-[https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dracula&width=800&height=250](https://github-profile-card-blue.vercel.app/card/nayandas69?theme=dracula&width=800&height=250)
+
+### Show Only Languages (Hide Stats)
+
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69?fields=languages
 ```
+
+### Hide Border
+
+```plaintext
+https://github-profile-card-blue.vercel.app/card/nayandas69?theme=tokyonight&hide_border=true
+```
+
+---
 
 ## Response
 
 ### Success (200)
 
-Returns an SVG image with content-type `image/svg+xml`
+Returns an SVG image with content-type `image/svg+xml`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200">
+<svg width="500" height="{dynamic}" viewBox="0 0 500 {dynamic}" xmlns="http://www.w3.org/2000/svg">
   <!-- Profile Card SVG Content -->
 </svg>
 ```
 
-### Error (400)
+> [!NOTE] The card width is fixed at **500px**. The height is **dynamically calculated** based on which sections are visible (bio, stats, languages, X handle, etc.).
 
-Invalid username or theme
 
-```json
-{
-  "error": "Invalid username"
-}
-```
-
-### Error (404)
-
-User not found
+### Error (400) — Invalid Username
 
 ```json
 {
-  "error": "GitHub user not found"
+  "error": "Invalid GitHub username. Username must be 1-39 characters and contain only alphanumeric characters, hyphens, or underscores."
 }
 ```
 
-### Error (500)
-
-Server error
+### Error (400) — Invalid Hex Color
 
 ```json
 {
-  "error": "Internal server error"
+  "error": "Invalid hex color for title_color: xyz123"
 }
 ```
+
+### Error (404) — User Not Found
+
+```json
+{
+  "error": "GitHub user \"username\" not found"
+}
+```
+
+### Error (429) — Rate Limited
+
+```json
+{
+  "error": "GitHub API rate limit exceeded. Please try again later."
+}
+```
+
+### Error (500) — Server Error
+
+```json
+{
+  "error": "An unexpected error occurred"
+}
+```
+
+### Error (503) — GitHub API Unavailable
+
+```json
+{
+  "error": "GitHub API error. Please try again later."
+}
+```
+
+---
 
 ## Theme List
 
@@ -151,16 +236,41 @@ Server error
 - `grayscale_light`, `grayscale_mid`, `grayscale_dark`
 
 
+---
+
+## Caching
+
+The API uses a **multi-layer caching strategy** for optimal performance:
+
+| Layer | Type | TTL | Description |
+|-------|------|-----|-------------|
+| 1 | In-memory | 30 minutes | Per-instance cache with bounded size (max 500 entries) |
+| 2 | Upstash Redis | 30 minutes | Shared across serverless instances (optional) |
+| 3 | CDN (Vercel Edge) | 30 minutes | `s-maxage=1800` with `stale-while-revalidate=1800` |
+
+
+- Concurrent requests for the same username are **deduplicated** (only one API call is made).
+- The in-memory cache enforces a max of **500 entries** with oldest-first eviction.
+- A background sweep runs every **5 minutes** to proactively remove expired entries.
+
+
+---
+
 ## Rate Limiting
 
-- No authentication required
-- No strict rate limits
-- Recommended: Cache results for better performance
+- No authentication is required to use the API.
+- The server limits concurrent in-flight requests to **100** to prevent overload.
+- GitHub API rate limits apply (the server uses a `GITHUB_TOKEN` for authenticated requests).
+- If GitHub's rate limit is hit, the API returns a **429** response.
 
+
+---
 
 ## CORS
 
-The endpoint supports CORS, allowing requests from any origin.
+The API supports CORS and allows requests from **any origin**.
+
+---
 
 ## Implementation Examples
 
@@ -203,12 +313,20 @@ export default function ProfileCard() {
 }
 ```
 
+---
+
 ## Limitations
 
-- GitHub API rate limits apply
-- Large usernames may be truncated
-- Profile data cached for 1 hour
+- GitHub API rate limits apply (authenticated via server-side `GITHUB_TOKEN`)
+- Usernames must be 1–39 characters (alphanumeric, hyphens, underscores)
+- Bio is truncated to **40 characters** (single line with ellipsis)
+- Top **5 languages** are shown (by total code size across owned, non-fork repos)
+- Language labels may be shortened if the card is too narrow to fit all names
+- Avatar is embedded as base64 (fetched at 96px) for cross-platform SVG compatibility
+- Profile data is cached for **30 minutes** across all layers
 
+
+---
 
 ## Support
 
