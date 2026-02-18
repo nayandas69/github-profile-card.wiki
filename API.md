@@ -64,10 +64,9 @@ Simple health check endpoint for monitoring and uptime pings.
 | `compact` | string | No | `false` | Set to `true` to hide bio, pronouns, X/Twitter handle, and language labels |
 | `fields` | string | No | (all) | Comma-separated list of sections to show: `stats`, `languages`, `langs`, `all` |
 
-
-> [!IMPORTANT] Color parameters accept 6-digit hex values **without** the `#` prefix. Invalid hex values return a `400` error.
-
-
+<div style="border-left: 4px solid #f59e0b; padding: 10px; background: #fff8e1;">
+<strong>Important:</strong> Color parameters accept 6-digit hex values <strong>without</strong> the <code>#</code> prefix. Invalid hex values return a <code>400</code> error.
+</div>
 
 ---
 
@@ -124,8 +123,9 @@ Returns an SVG image with content-type `image/svg+xml`.
 </svg>
 ```
 
-> [!NOTE] The card width is fixed at **500px**. The height is **dynamically calculated** based on which sections are visible (bio, stats, languages, X handle, etc.).
-
+<div style="border-left: 4px solid #3b82f6; padding: 10px; background: #eff6ff;">
+<strong>Note:</strong> The card width is fixed at <strong>500px</strong>. The height is dynamically calculated based on visible sections.
+</div>
 
 ### Error (400) — Invalid Username
 
